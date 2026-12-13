@@ -1,0 +1,42 @@
+name: Create release
+
+# Manual trigger. Creates the git tag and GitHub release for the version in env/.env.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag, must equal the version in env/.env (e.g. v2.0.1)"
+        required: true
+        type: string
+      dry_run:
+        description: "Only validate, create nothing"
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Check tag against env/.env
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Validate
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          [ "$GITHUB_REF" = "refs/heads/main" ] || { echo "Run this workflow from main"; exit 1; }
+          version=$(sed -n 's/^ZEROTIER_RULES_EDITOR_VERSION=//p' env/.env)
+          [ "$TAG" = "$version" ] || { echo "Tag $TAG differs from env/.env $version"; exit 1; }
+
+  release:
+    needs: check
+    permissions:
+      contents: write # create the tag and the release
+    uses: lferrarotti74/github-workflows-templates/.github/workflows/create-release.yml@c11bd747e1b2b98fad2541797a0ced45d3a921d6
+    with:
+      tag: ${{ inputs.tag }}
+      dry_run: ${{ inputs.dry_run }}
+      force: false # released versions are immutable

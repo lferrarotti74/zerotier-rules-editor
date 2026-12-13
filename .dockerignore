@@ -1,0 +1,11 @@
+**/node_modules
+**/dist
+**/npm-debug.log*
+**/.env
+**/.env.*
+.git
+.github
+.devcontainer
+.vscode
+env
+test

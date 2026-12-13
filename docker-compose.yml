@@ -1,0 +1,14 @@
+services:
+  zerotier-rules-editor:
+    image: lferrarotti74/zerotier-rules-editor:latest
+    # "docker compose up --build" builds from this source instead of pulling
+    build: .
+    ports:
+      - "5000:5000"
+    environment:
+      # Rules shown when the editor loads and after "Reset Session"
+      # - DEFAULT_POLICY=accept;
+      # Version shown in the footer (default: the one built into the image)
+      # - APP_VERSION=2.0.1
+      - NODE_ENV=production
+    restart: unless-stopped

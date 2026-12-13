@@ -1,0 +1,51 @@
+name: Build and publish
+
+# Publishes to Docker Hub and GHCR from main, and rebuilds daily when the Alpine base changes.
+# Pull requests are built and tested by ci.yml.
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**.md'
+      - 'LICENSE'
+      - 'licenses/**'
+      - '.gitignore'
+      - '.gitattributes'
+      - '.devcontainer/**'
+      - '.github/dependabot.yml'
+      - 'test/**'
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  build-and-publish:
+    # Set the repository variable ENABLE_PUSH to "true" once the secrets exist
+    if: vars.ENABLE_PUSH == 'true' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: write # stored base image digest
+      packages: write # GHCR
+      actions: write # repository variables
+      security-events: write # SARIF upload
+      pull-requests: write # required by the reusable workflow
+    uses: lferrarotti74/github-workflows-templates/.github/workflows/build-extended.yml@c11bd747e1b2b98fad2541797a0ced45d3a921d6
+    with:
+      image_name: zerotier-rules-editor
+      arch_list: ${{ vars.IMAGE_ARCHS || 'linux/amd64,linux/arm64' }}
+      enable_push: true
+      env_file_path: env/.env
+      version_var_name: ZEROTIER_RULES_EDITOR_VERSION
+      enable_ghcr: true
+      enable_security_scan: true
+      enable_base_update_detection: true
+    secrets:
+      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+      DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+      REPO_TOKEN: ${{ secrets.REPO_TOKEN }}

@@ -1,0 +1,20 @@
+{
+	"name": "ZeroTier Rules Editor",
+	"image": "mcr.microsoft.com/devcontainers/javascript-node:22",
+	"customizations": {
+		"vscode": {
+			"extensions": [
+				"dbaeumer.vscode-eslint",
+				"esbenp.prettier-vscode",
+				"mikestead.dotenv"
+			]
+		}
+	},
+	"forwardPorts": [3000, 5000],
+	"mounts": [
+		"source=zerotier-backend-node-modules,target=${containerWorkspaceFolder}/backend/node_modules,type=volume",
+		"source=zerotier-frontend-node-modules,target=${containerWorkspaceFolder}/frontend/node_modules,type=volume"
+	],
+	"postCreateCommand": "sudo chown -R node:node backend/node_modules frontend/node_modules && cd backend && (if [ -f package-lock.json ]; then npm ci; else npm install; fi) && cd ../frontend && (if [ -f package-lock.json ]; then npm ci; else npm install; fi)",
+	"remoteUser": "node"
+}

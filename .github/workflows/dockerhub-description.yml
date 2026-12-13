@@ -1,0 +1,29 @@
+name: Sync Docker Hub description
+
+# Publishes DOCKERHUB.md as the Docker Hub overview.
+# Edits made directly on the Docker Hub website are overwritten.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'DOCKERHUB.md'
+      - '.github/workflows/dockerhub-description.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dockerhub-description-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  sync:
+    if: vars.ENABLE_PUSH == 'true'
+    uses: lferrarotti74/github-workflows-templates/.github/workflows/dockerhub-description.yml@c11bd747e1b2b98fad2541797a0ced45d3a921d6
+    with:
+      repository: lferrarotti74/zerotier-rules-editor
+      readme_filepath: ./DOCKERHUB.md
+    secrets:
+      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+      DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}

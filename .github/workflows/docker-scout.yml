@@ -1,0 +1,43 @@
+name: Docker Scout
+
+# Not a required check. The weekly run catches new CVEs when no code changes.
+on:
+  pull_request:
+    branches: [main]
+    paths-ignore:
+      - '**.md'
+      - 'LICENSE'
+  schedule:
+    - cron: '41 5 * * 1'
+  workflow_dispatch:
+
+concurrency:
+  group: docker-scout-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: write # Scout comments its result on the pull request
+
+jobs:
+  scout:
+    # Needs the Docker Hub secrets, which Dependabot and fork pull requests do not receive
+    if: >-
+      vars.ENABLE_PUSH == 'true' && github.actor != 'dependabot[bot]' &&
+      (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+    uses: lferrarotti74/github-workflows-templates/.github/workflows/docker-scout.yml@c11bd747e1b2b98fad2541797a0ced45d3a921d6
+    with:
+      image_name: lferrarotti74/zerotier-rules-editor
+      compare_tag: latest
+      env_file_path: env/.env
+      version_var_name: ZEROTIER_RULES_EDITOR_VERSION
+      ignore_base: true
+      recommendations: true
+      enable_policy_evaluation: true
+      # Other findings are only reported; an unmet policy fails the job
+      fail_on_vulnerabilities: false
+      policy_exit_code: true
+      policy_only: 'Default non-root user,No fixable critical or high vulnerabilities,No high-profile vulnerabilities,No outdated base images'
+    secrets:
+      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+      DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
