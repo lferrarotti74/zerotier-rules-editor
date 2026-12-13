@@ -1,6 +1,6 @@
 const express = require('express');
 const bodyParser = require('body-parser');
-const path = require('path');
+const path = require('node:path');
 const compiler = require('./rule-compiler');
 
 const app = express();

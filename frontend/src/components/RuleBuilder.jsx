@@ -22,19 +22,23 @@ const CONDITION_TYPES = [
   { value: 'treq', label: 'Tag RECEIVER' }
 ];
 
+// Every list item gets a key when it is created, so React keys survive reordering and removal
+let lastId = 0;
+const withKey = (item) => ({ key: ++lastId, ...item });
+
 // The builder's starting point, matching frontend/default-rules.txt
 const defaultRules = () => [
-  {
+  withKey({
     action: 'drop',
     conditions: [
-      { type: 'ethertype', value: 'ipv4', not: true },
-      { type: 'ethertype', value: 'arp', not: true },
-      { type: 'ethertype', value: 'ipv6', not: true },
-      { type: 'ethertype', value: '0x0800', not: true, isCustom: true },
-      { type: 'ethertype', value: '0x6558', not: true, isCustom: true },
+      withKey({ type: 'ethertype', value: 'ipv4', not: true }),
+      withKey({ type: 'ethertype', value: 'arp', not: true }),
+      withKey({ type: 'ethertype', value: 'ipv6', not: true }),
+      withKey({ type: 'ethertype', value: '0x0800', not: true, isCustom: true }),
+      withKey({ type: 'ethertype', value: '0x6558', not: true, isCustom: true }),
     ],
-  },
-  { action: 'accept', conditions: [] },
+  }),
+  withKey({ action: 'accept', conditions: [] }),
 ];
 
 const RuleBuilder = (props) => {
@@ -57,7 +61,7 @@ const RuleBuilder = (props) => {
   }
 
   const addRule = () => {
-    setRules([...rules, { action: 'drop', conditions: [] }]);
+    setRules([...rules, withKey({ action: 'drop', conditions: [] })]);
   };
 
   const updateRule = (index, newRule) => {
@@ -86,7 +90,7 @@ const RuleBuilder = (props) => {
 
   // Capability Management
   const addCapability = () => {
-    setCapabilities([...capabilities, { name: 'my_cap', id: '0', includes: [], rules: [] }]);
+    setCapabilities([...capabilities, withKey({ name: 'my_cap', id: '0', includes: [], rules: [] })]);
   };
 
   const updateCapability = (index, newCap) => {
@@ -103,7 +107,7 @@ const RuleBuilder = (props) => {
 
   // Macro Management (Real Macros)
   const addMacro = () => {
-    setMacros([...macros, { name: 'my_macro', rules: [] }]);
+    setMacros([...macros, withKey({ name: 'my_macro', rules: [] })]);
   };
 
   const updateMacro = (index, newMacro) => {
@@ -144,7 +148,7 @@ const RuleBuilder = (props) => {
         <div style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
           {macros.map((macro, index) => (
             <MacroEditor 
-              key={index} 
+              key={macro.key} 
               macro={macro} 
               onUpdate={(newMacro) => updateMacro(index, newMacro)} 
               onRemove={() => removeMacro(index)} 
@@ -165,7 +169,7 @@ const RuleBuilder = (props) => {
         <div style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
           {capabilities.map((cap, index) => (
             <CapabilityEditor 
-              key={index} 
+              key={cap.key} 
               cap={cap} 
               availableMacros={macros}
               onUpdate={(newCap) => updateCapability(index, newCap)} 
@@ -185,7 +189,7 @@ const RuleBuilder = (props) => {
         <div style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
           {rules.map((rule, index) => (
             <RuleEditor 
-              key={index} 
+              key={rule.key} 
               rule={rule} 
               index={index}
               totalRules={rules.length}
@@ -211,7 +215,7 @@ const MacroEditor = ({ macro, onUpdate, onRemove }) => {
   };
 
   const addRule = () => {
-    onUpdate({ ...macro, rules: [...macro.rules, { action: 'accept', conditions: [] }] });
+    onUpdate({ ...macro, rules: [...macro.rules, withKey({ action: 'accept', conditions: [] })] });
   };
 
   const updateRule = (rIndex, newRule) => {
@@ -258,7 +262,7 @@ const MacroEditor = ({ macro, onUpdate, onRemove }) => {
         <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
           {macro.rules.map((rule, i) => (
              <RuleEditor 
-               key={i} 
+               key={rule.key} 
                rule={rule} 
                index={i} 
                totalRules={macro.rules.length}
@@ -283,12 +287,12 @@ const CapabilityEditor = ({ cap, availableMacros = [], onUpdate, onRemove }) => 
 
   const addInclude = () => {
     const currentIncludes = cap.includes || [];
-    onUpdate({ ...cap, includes: [...currentIncludes, ''] });
+    onUpdate({ ...cap, includes: [...currentIncludes, withKey({ name: '' })] });
   };
 
   const updateInclude = (idx, val) => {
     const newIncludes = [...(cap.includes || [])];
-    newIncludes[idx] = val;
+    newIncludes[idx] = { ...newIncludes[idx], name: val };
     onUpdate({ ...cap, includes: newIncludes });
   };
 
@@ -299,7 +303,7 @@ const CapabilityEditor = ({ cap, availableMacros = [], onUpdate, onRemove }) => 
   };
 
   const addRule = () => {
-    onUpdate({ ...cap, rules: [...cap.rules, { action: 'accept', conditions: [] }] });
+    onUpdate({ ...cap, rules: [...cap.rules, withKey({ action: 'accept', conditions: [] })] });
   };
 
   const updateRule = (rIndex, newRule) => {
@@ -353,16 +357,16 @@ const CapabilityEditor = ({ cap, availableMacros = [], onUpdate, onRemove }) => 
         <div style={{ marginBottom: '15px' }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
             {(cap.includes || []).map((inc, i) => (
-              <div key={i} style={{ display: 'flex', gap: '5px', alignItems: 'center' }}>
+              <div key={inc.key} style={{ display: 'flex', gap: '5px', alignItems: 'center' }}>
                 <span style={{ fontSize: '0.9em', fontWeight: 'bold', color: '#555' }}>include</span>
                 <select 
-                  value={inc} 
+                  value={inc.name} 
                   onChange={(e) => updateInclude(i, e.target.value)}
                   style={{ padding: '2px' }}
                 >
                   <option value="">-- Select Macro --</option>
                   {availableMacros.map(m => (
-                    <option key={m.name} value={m.name}>{m.name}</option>
+                    <option key={m.key} value={m.name}>{m.name}</option>
                   ))}
                 </select>
                 <button onClick={() => removeInclude(i)} style={{ color: 'red', border: 'none', background: 'none', cursor: 'pointer' }}>❌</button>
@@ -375,7 +379,7 @@ const CapabilityEditor = ({ cap, availableMacros = [], onUpdate, onRemove }) => 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
           {cap.rules.map((rule, i) => (
              <RuleEditor 
-               key={i} 
+               key={rule.key} 
                rule={rule} 
                index={i} 
                totalRules={cap.rules.length}
@@ -399,7 +403,7 @@ const RuleEditor = ({ rule, index, totalRules, onUpdate, onRemove, onMoveUp, onM
   };
 
   const addCondition = (type) => {
-    let defaultValue = '';
+    let defaultValue;
     let defaultId = ''; // For tags
     
     switch (type) {
@@ -424,14 +428,14 @@ const RuleEditor = ({ rule, index, totalRules, onUpdate, onRemove, onMoveUp, onM
       default: defaultValue = '';
     }
 
-    const newCond = { 
+    const newCond = withKey({ 
        type, 
        value: defaultValue, 
        id: defaultId, 
        not: false, 
        and: true, 
        isCustom: false 
-    };
+    });
     onUpdate({ ...rule, conditions: [...rule.conditions, newCond] });
   };
 
@@ -510,7 +514,7 @@ const RuleEditor = ({ rule, index, totalRules, onUpdate, onRemove, onMoveUp, onM
 
       <div style={{ paddingLeft: '20px' }}>
         {rule.conditions.map((cond, cIndex) => (
-          <div key={cIndex} style={{ display: 'flex', gap: '10px', alignItems: 'center', marginBottom: '5px', flexWrap: 'wrap' }}>
+          <div key={cond.key} style={{ display: 'flex', gap: '10px', alignItems: 'center', marginBottom: '5px', flexWrap: 'wrap' }}>
             <span style={{ color: '#888', fontSize: '0.8em', minWidth: '25px' }}>{cIndex === 0 ? 'IF' : 'AND'}</span>
             <label style={{ display: 'flex', alignItems: 'center' }}>
               <input 

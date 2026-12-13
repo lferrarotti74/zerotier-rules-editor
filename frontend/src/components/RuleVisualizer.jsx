@@ -14,8 +14,8 @@ const RuleVisualizer = ({ data }) => {
         <div>
           <h3>Rules</h3>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-            {groupedRules.map((group, index) => (
-              <RuleGroup key={index} group={group} index={index} />
+            {withKeys(groupedRules).map(({ key, item }, index) => (
+              <RuleGroup key={key} group={item} index={index} />
             ))}
           </div>
         </div>
@@ -48,6 +48,16 @@ const RuleVisualizer = ({ data }) => {
   );
 };
 
+// Compiled rules carry no ids: key them by content, numbering identical items
+const withKeys = (items) => {
+  const seen = new Map();
+  return items.map((item) => {
+    const text = JSON.stringify(item);
+    seen.set(text, (seen.get(text) ?? 0) + 1);
+    return { key: `${text}#${seen.get(text)}`, item };
+  });
+};
+
 const CapabilityCard = ({ name, cap }) => {
   const groupedRules = cap.rules ? groupRules(cap.rules) : [];
   
@@ -70,8 +80,8 @@ const CapabilityCard = ({ name, cap }) => {
       
       {groupedRules.length > 0 ? (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-          {groupedRules.map((group, index) => (
-            <RuleGroup key={index} group={group} index={index} isCapability={true} />
+          {withKeys(groupedRules).map(({ key, item }, index) => (
+            <RuleGroup key={key} group={item} index={index} isCapability={true} />
           ))}
         </div>
       ) : (
@@ -162,10 +172,10 @@ const RuleGroup = ({ group, index, isCapability = false }) => {
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
             <div style={{ fontSize: '0.9em', fontWeight: 'bold', color: '#555', marginBottom: '5px' }}>IF:</div>
-            {conditions.map((cond, i) => (
-              <div key={i} style={{ display: 'flex', alignItems: 'center', padding: '8px', backgroundColor: 'white', border: '1px solid #eee', borderRadius: '4px' }}>
+            {withKeys(conditions).map(({ key, item }, i) => (
+              <div key={key} style={{ display: 'flex', alignItems: 'center', padding: '8px', backgroundColor: 'white', border: '1px solid #eee', borderRadius: '4px' }}>
                 <span style={{ marginRight: '10px', color: '#888', fontSize: '0.8em', minWidth: '20px' }}>{i === 0 ? '' : 'AND'}</span>
-                {describeCondition(cond)}
+                {describeCondition(item)}
               </div>
             ))}
           </div>
@@ -176,150 +186,72 @@ const RuleGroup = ({ group, index, isCapability = false }) => {
 };
 
 const formatType = (type) => {
-  return type.replace('MATCH_', '').replace('ACTION_', '').replace(/_/g, ' ');
+  return type.replace('MATCH_', '').replace('ACTION_', '').replaceAll('_', ' ');
+};
+
+// "EtherType is 0x0800 (IPv4)": shows a numeric value as typed, with its name when known
+const describeNamed = (label, name, sourceValue, isUnnamed) => {
+  if (!sourceValue || Number.isNaN(Number.parseInt(sourceValue))) return `${label} is ${name}`;
+  if (isUnnamed || name.toLowerCase() === sourceValue.toLowerCase()) return `${label} is ${sourceValue}`;
+  return `${label} is ${sourceValue} (${name})`;
+};
+
+const isHex = (text) => text.toLowerCase().startsWith('0x');
+
+const describeCharacteristics = ({ mask }) => {
+  let value;
+  try {
+    // mask is a hex string, e.g. "0000000000000010"
+    value = BigInt('0x' + (mask || '0'));
+  } catch {
+    value = 0n;
+  }
+  // Only a single set bit has a name
+  if (value <= 0n || (value & (value - 1n)) !== 0n) return `Packet has characteristic: ${mask}`;
+  return `Packet has characteristic: ${getCharacteristic(value.toString(2).length - 1)}`;
+};
+
+const DESCRIPTIONS = {
+  MATCH_ETHERTYPE: (rule) => {
+    const name = getCustomEtherType(rule.etherType);
+    return describeNamed('EtherType', name, rule._sourceValue, isHex(name));
+  },
+  MATCH_IP_PROTOCOL: (rule) => {
+    const name = getCustomProtocol(rule.ipProtocol);
+    return describeNamed('Protocol', name, rule._sourceValue, isHex(name) || !Number.isNaN(Number(name)));
+  },
+  MATCH_IPV4_SOURCE: (rule) => `Source IP is ${rule.ip}`,
+  MATCH_IPV6_SOURCE: (rule) => `Source IP is ${rule.ip}`,
+  MATCH_IPV4_DEST: (rule) => `Dest IP is ${rule.ip}`,
+  MATCH_IPV6_DEST: (rule) => `Dest IP is ${rule.ip}`,
+  MATCH_SOURCE_ZEROTIER_ADDRESS: (rule) => `Source ZeroTier Address is ${rule.zt}`,
+  MATCH_DEST_ZEROTIER_ADDRESS: (rule) => `Dest ZeroTier Address is ${rule.zt}`,
+  MATCH_ICMP: (rule) => `ICMP (Type: ${rule.icmpType ?? 'Any'}, Code: ${rule.icmpCode ?? 'Any'})`,
+  MATCH_VLAN_ID: (rule) => `VLAN ID is ${rule.vlanId}`,
+  MATCH_VLAN_PCP: (rule) => `VLAN PCP is ${rule.vlanPcp}`,
+  MATCH_VLAN_DEI: (rule) => `VLAN DEI is ${rule.vlanDei}`,
+  MATCH_IP_TOS: (rule) => `IP TOS mask ${rule.mask} value ${rule.value}`,
+  MATCH_IP_SOURCE_PORT_RANGE: (rule) => `Source Port ${formatRange(rule.start, rule.end)}`,
+  MATCH_IP_DEST_PORT_RANGE: (rule) => `Dest Port ${formatRange(rule.start, rule.end)}`,
+  MATCH_CHARACTERISTICS: describeCharacteristics,
+  MATCH_FRAME_SIZE_RANGE: (rule) => `Frame Size ${formatRange(rule.start, rule.end)}`,
+  MATCH_MAC_SOURCE: (rule) => `Source MAC is ${rule.mac}`,
+  MATCH_MAC_DEST: (rule) => `Dest MAC is ${rule.mac}`,
+  MATCH_TAGS_DIFFERENCE: (rule) => `Tag ${rule.id} difference ${rule.value}`,
+  MATCH_TAGS_BITWISE_AND: (rule) => `Tag ${rule.id} bitwise AND ${rule.value}`,
+  MATCH_TAGS_BITWISE_OR: (rule) => `Tag ${rule.id} bitwise OR ${rule.value}`,
+  MATCH_TAGS_BITWISE_XOR: (rule) => `Tag ${rule.id} bitwise XOR ${rule.value}`,
+  MATCH_TAGS_EQUAL: (rule) => `Tag ${rule.id} equals ${rule.value}`,
+  MATCH_TAG_SENDER: (rule) => `Sender Tag ${rule.id} equals ${rule.value}`,
+  MATCH_TAG_RECEIVER: (rule) => `Receiver Tag ${rule.id} equals ${rule.value}`,
+  MATCH_RANDOM: (rule) => `Random probability ${(rule.probability / 4294967295 * 100).toFixed(2)}%`,
 };
 
 const describeCondition = (rule) => {
   const { type, not, or } = rule;
   const prefix = not ? <span style={{ color: '#d32f2f', fontWeight: 'bold', marginRight: '5px' }}>NOT</span> : null;
   const logic = or ? <span style={{ color: '#1976d2', fontWeight: 'bold', marginLeft: '5px' }}>(OR)</span> : null;
-
-  let description = '';
-
-  switch (type) {
-    case 'MATCH_ETHERTYPE':
-      {
-        const val = rule.etherType;
-        const name = getCustomEtherType(val);
-        const sourceVal = rule._sourceValue;
-
-        // If source value is provided and different from the resolved name, show both
-        if (sourceVal && !isNaN(parseInt(sourceVal))) {
-          const isNameHex = name.toLowerCase().startsWith('0x');
-          
-          if (!isNameHex && name.toLowerCase() !== sourceVal.toLowerCase()) {
-             description = `EtherType is ${sourceVal} (${name})`;
-          } else {
-             description = `EtherType is ${sourceVal}`;
-          }
-        } else {
-           description = `EtherType is ${name}`;
-        }
-      }
-      break;
-    case 'MATCH_IP_PROTOCOL':
-      {
-        const val = rule.ipProtocol;
-        const name = getCustomProtocol(val);
-        const sourceVal = rule._sourceValue;
-
-        if (sourceVal && !isNaN(parseInt(sourceVal))) {
-           const isNameHex = name.toLowerCase().startsWith('0x') || !isNaN(name);
-           
-           if (!isNameHex && name.toLowerCase() !== sourceVal.toLowerCase()) {
-              description = `Protocol is ${sourceVal} (${name})`;
-           } else {
-              description = `Protocol is ${sourceVal}`;
-           }
-        } else {
-           description = `Protocol is ${name}`;
-        }
-      }
-      break;
-    case 'MATCH_IPV4_SOURCE':
-    case 'MATCH_IPV6_SOURCE':
-      description = `Source IP is ${rule.ip}`;
-      break;
-    case 'MATCH_IPV4_DEST':
-    case 'MATCH_IPV6_DEST':
-      description = `Dest IP is ${rule.ip}`;
-      break;
-    case 'MATCH_SOURCE_ZEROTIER_ADDRESS':
-      description = `Source ZeroTier Address is ${rule.zt}`;
-      break;
-    case 'MATCH_DEST_ZEROTIER_ADDRESS':
-      description = `Dest ZeroTier Address is ${rule.zt}`;
-      break;
-    case 'MATCH_ICMP':
-      description = `ICMP (Type: ${rule.icmpType ?? 'Any'}, Code: ${rule.icmpCode ?? 'Any'})`;
-      break;
-    case 'MATCH_VLAN_ID':
-      description = `VLAN ID is ${rule.vlanId}`;
-      break;
-    case 'MATCH_VLAN_PCP':
-      description = `VLAN PCP is ${rule.vlanPcp}`;
-      break;
-    case 'MATCH_VLAN_DEI':
-      description = `VLAN DEI is ${rule.vlanDei}`;
-      break;
-    case 'MATCH_IP_TOS':
-      description = `IP TOS mask ${rule.mask} value ${rule.value}`;
-      break;
-    case 'MATCH_IP_SOURCE_PORT_RANGE':
-      description = `Source Port ${formatRange(rule.start, rule.end)}`;
-      break;
-    case 'MATCH_IP_DEST_PORT_RANGE':
-      description = `Dest Port ${formatRange(rule.start, rule.end)}`;
-      break;
-    case 'MATCH_CHARACTERISTICS':
-      {
-        let maskVal;
-        try {
-          // rule.mask is a hex string (e.g. "0000000000000010")
-          maskVal = BigInt('0x' + (rule.mask || '0'));
-        } catch {
-          maskVal = BigInt(0);
-        }
-
-        if (maskVal > 0n && (maskVal & (maskVal - 1n)) === 0n) {
-          // It's a power of 2, find the bit index
-          let bitIndex = 0;
-          while ((maskVal & 1n) === 0n) {
-            maskVal >>= 1n;
-            bitIndex++;
-          }
-          description = `Packet has characteristic: ${getCharacteristic(bitIndex)}`;
-        } else {
-          description = `Packet has characteristic: ${rule.mask}`;
-        }
-      }
-      break;
-    case 'MATCH_FRAME_SIZE_RANGE':
-      description = `Frame Size ${formatRange(rule.start, rule.end)}`;
-      break;
-    case 'MATCH_MAC_SOURCE':
-      description = `Source MAC is ${rule.mac}`;
-      break;
-    case 'MATCH_MAC_DEST':
-      description = `Dest MAC is ${rule.mac}`;
-      break;
-    case 'MATCH_TAGS_DIFFERENCE':
-      description = `Tag ${rule.id} difference ${rule.value}`;
-      break;
-    case 'MATCH_TAGS_BITWISE_AND':
-      description = `Tag ${rule.id} bitwise AND ${rule.value}`;
-      break;
-    case 'MATCH_TAGS_BITWISE_OR':
-      description = `Tag ${rule.id} bitwise OR ${rule.value}`;
-      break;
-    case 'MATCH_TAGS_BITWISE_XOR':
-      description = `Tag ${rule.id} bitwise XOR ${rule.value}`;
-      break;
-    case 'MATCH_TAGS_EQUAL':
-      description = `Tag ${rule.id} equals ${rule.value}`;
-      break;
-    case 'MATCH_TAG_SENDER':
-      description = `Sender Tag ${rule.id} equals ${rule.value}`;
-      break;
-    case 'MATCH_TAG_RECEIVER':
-      description = `Receiver Tag ${rule.id} equals ${rule.value}`;
-      break;
-    case 'MATCH_RANDOM':
-      description = `Random probability ${(rule.probability / 4294967295 * 100).toFixed(2)}%`;
-      break;
-    default:
-      description = JSON.stringify(rule);
-  }
+  const description = DESCRIPTIONS[type]?.(rule) ?? JSON.stringify(rule);
 
   return (
     <div style={{ display: 'flex', alignItems: 'center' }}>
