@@ -65,6 +65,8 @@ jobs:
           curl -sf -H 'Content-Type: application/json' -d '{"script":"accept;"}' "$url/api/compile" | grep -q ACTION_ACCEPT
           code=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$url/api/compile")
           [ "$code" = 400 ]
+          headers=$(curl -sfI -H 'Origin: http://example.com' "$url/health")
+          if grep -qiE '^(x-powered-by|access-control-allow-origin):' <<< "$headers"; then echo "Unexpected headers"; exit 1; fi
       - name: Logs on failure
         if: failure()
         run: docker logs app

@@ -15,7 +15,8 @@ Include the affected version (shown in the page footer), the steps to reproduce 
 
 This project is meant for a **trusted local network**.
 
-- There is no login, and the API allows all CORS origins.
+- There is no login. CORS is not enabled, so web pages from other origins cannot read API responses;
+  this is not access control, and any client that can reach the port can use the API.
 - The compiler runs on the server on whatever text it receives.
 - Do not expose the port to the internet. For remote access use a VPN or an authenticating
   reverse proxy.
