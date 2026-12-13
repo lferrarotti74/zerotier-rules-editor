@@ -30,6 +30,9 @@ updates:
     groups:
       react:
         patterns: ["react", "react-dom", "@types/react", "@types/react-dom"]
+      vite:
+        # the plugin only works with the matching Vite major
+        patterns: ["vite", "@vitejs/plugin-react"]
     ignore:
       # the lint plugins do not support ESLint 10 yet
       - dependency-name: "eslint"
