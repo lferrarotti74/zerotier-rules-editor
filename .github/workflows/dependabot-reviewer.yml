@@ -1,6 +1,6 @@
 name: Dependabot reviewer
 
-# Reviews Dependabot pull requests to dev and auto-merges the ones it approves.
+# Reviews Dependabot pull requests to dev and merges the ones it approves once CI passes.
 # Dependabot runs only receive Dependabot secrets, so REPO_TOKEN must exist there.
 on:
   pull_request:
@@ -22,26 +22,43 @@ jobs:
       REPO_TOKEN: ${{ secrets.REPO_TOKEN }}
 
   auto-merge:
-    name: Enable auto-merge
+    name: Merge when CI passes
     needs: review
     if: ${{ github.event.pull_request.user.login == 'dependabot[bot]' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
       pull-requests: read
+      checks: read
+    timeout-minutes: 30
     steps:
       - name: Dependabot metadata
         id: metadata
         uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
 
-      # Same cases the template approves. Merging waits for the required checks.
-      - name: Enable auto-merge
+      # Same cases the template approves. dev has no required checks (the main-to-dev sync
+      # pushes to it directly), so "gh pr merge --auto" cannot be used: wait for CI here.
+      - name: Merge once CI passes
         if: >-
           steps.metadata.outputs.update-type == 'version-update:semver-patch' ||
           steps.metadata.outputs.update-type == 'version-update:semver-minor' ||
           (steps.metadata.outputs.update-type == 'version-update:semver-major' &&
           steps.metadata.outputs.dependency-type == 'direct:development')
-        run: gh pr merge --auto --merge "$PR_URL"
+        run: |
+          for check in 'Lint, test and build' 'Container (build and smoke test)'; do
+            while true; do
+              result=$(GH_TOKEN="$CHECKS_TOKEN" gh api --method GET "repos/$GITHUB_REPOSITORY/commits/$HEAD_SHA/check-runs" \
+                -f check_name="$check" --jq '.check_runs[0].conclusion // "pending"')
+              case "${result:-pending}" in
+                success) echo "$check: passed"; break ;;
+                pending) sleep 20 ;;
+                *) echo "$check: $result, not merging"; exit 1 ;;
+              esac
+            done
+          done
+          gh pr merge --merge --match-head-commit "$HEAD_SHA" "$PR_URL"
         env:
           PR_URL: ${{ github.event.pull_request.html_url }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          CHECKS_TOKEN: ${{ github.token }}
           GH_TOKEN: ${{ secrets.REPO_TOKEN }}
