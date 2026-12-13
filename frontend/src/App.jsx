@@ -44,10 +44,10 @@ function App() {
       monaco.languages.setMonarchTokensProvider('zerotier', {
         tokenizer: {
           root: [
-            [new RegExp(`\\b(${KEYWORDS.join('|')})\\b`), 'keyword'],
-            [new RegExp(`\\b(${Object.keys(CONSTANTS).join('|')})\\b`), 'constant'],
+            [new RegExp(String.raw`\b(${KEYWORDS.join('|')})\b`), 'keyword'],
+            [new RegExp(String.raw`\b(${Object.keys(CONSTANTS).join('|')})\b`), 'constant'],
             [/0x[0-9a-fA-F]+/, 'number'],
-            [/[0-9]+/, 'number'],
+            [/\d+/, 'number'],
             [/#.*/, 'comment'],
           ]
         }

@@ -18,8 +18,8 @@ export const CUSTOM_PROTOCOLS = {
 
 export const getCustomEtherType = (val) => {
   // Handle if val is string "0x..." or number
-  const numVal = parseInt(val);
-  if (isNaN(numVal)) return val;
+  const numVal = Number.parseInt(val);
+  if (Number.isNaN(numVal)) return val;
 
   if (ETHERTYPES[numVal]) return ETHERTYPES[numVal];
   if (CUSTOM_ETHERTYPES[numVal]) return `${CUSTOM_ETHERTYPES[numVal]} (0x${numVal.toString(16)})`;
@@ -27,8 +27,8 @@ export const getCustomEtherType = (val) => {
 };
 
 export const getCustomProtocol = (val) => {
-  const numVal = parseInt(val);
-  if (isNaN(numVal)) return val;
+  const numVal = Number.parseInt(val);
+  if (Number.isNaN(numVal)) return val;
 
   if (IP_PROTOCOLS[numVal]) return IP_PROTOCOLS[numVal];
   if (CUSTOM_PROTOCOLS[numVal]) return `${CUSTOM_PROTOCOLS[numVal]} (${numVal})`;

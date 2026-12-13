@@ -56,7 +56,7 @@ export const generateScript = ({ macros = [], capabilities = [], rules = [] }) =
 
   capabilities.forEach((cap) => {
     code += `cap ${cap.name || 'unnamed'} id ${cap.id || '0'}\n`;
-    (cap.includes || []).filter(Boolean).forEach((name) => {
+    (cap.includes || []).filter((inc) => inc.name).forEach(({ name }) => {
       code += `  include ${name}()\n`;
     });
     cap.rules.forEach((rule) => {

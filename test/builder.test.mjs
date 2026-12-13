@@ -45,7 +45,7 @@ test('actions, macros and capabilities compile', () => {
   const rule = (action) => ({ action, conditions: [] });
   assertCompiles(generateScript({
     macros: [{ name: 'web', rules: [rule('accept')] }],
-    capabilities: [{ name: 'c', id: '1', includes: ['web', ''], rules: [rule('accept')] }],
+    capabilities: [{ name: 'c', id: '1', includes: [{ name: 'web' }, { name: '' }], rules: [rule('accept')] }],
     rules: ['tee', 'break', 'drop', 'accept'].map(rule),
   }));
 });
