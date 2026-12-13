@@ -9,6 +9,9 @@ Node 24 and Docker, or the dev container in `.devcontainer/`.
 (cd frontend && npm ci && npm run dev)  # UI on :3000, proxies /api
 ```
 
+No settings file is needed. To change the ports or the rules the editor starts with, copy
+[`.env.example`](.env.example) to `.env` in the repository root and edit it.
+
 ## Checks
 
 ```bash
