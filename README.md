@@ -1,5 +1,17 @@
 # ZeroTier Rules Editor
 
+[![CI](https://github.com/lferrarotti74/zerotier-rules-editor/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/lferrarotti74/zerotier-rules-editor/actions/workflows/ci.yml)
+[![Build and publish](https://github.com/lferrarotti74/zerotier-rules-editor/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/lferrarotti74/zerotier-rules-editor/actions/workflows/build.yml)
+[![Release](https://img.shields.io/github/v/release/lferrarotti74/zerotier-rules-editor)](https://github.com/lferrarotti74/zerotier-rules-editor/releases)
+[![Docker Pulls](https://img.shields.io/docker/pulls/lferrarotti74/zerotier-rules-editor)](https://hub.docker.com/r/lferrarotti74/zerotier-rules-editor)
+[![Docker Image Size](https://img.shields.io/docker/image-size/lferrarotti74/zerotier-rules-editor/latest)](https://hub.docker.com/r/lferrarotti74/zerotier-rules-editor)
+[![License](https://img.shields.io/github/license/lferrarotti74/zerotier-rules-editor)](LICENSE)
+
+[![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=lferrarotti74_zerotier-rules-editor&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=lferrarotti74_zerotier-rules-editor)
+[![Security Rating](https://sonarcloud.io/api/project_badges/measure?project=lferrarotti74_zerotier-rules-editor&metric=security_rating)](https://sonarcloud.io/summary/new_code?id=lferrarotti74_zerotier-rules-editor)
+[![Maintainability Rating](https://sonarcloud.io/api/project_badges/measure?project=lferrarotti74_zerotier-rules-editor&metric=sqale_rating)](https://sonarcloud.io/summary/new_code?id=lferrarotti74_zerotier-rules-editor)
+[![Reliability Rating](https://sonarcloud.io/api/project_badges/measure?project=lferrarotti74_zerotier-rules-editor&metric=reliability_rating)](https://sonarcloud.io/summary/new_code?id=lferrarotti74_zerotier-rules-editor)
+
 A self-hosted web editor and validator for [ZeroTier flow rules](https://docs.zerotier.com/rules/).
 Write rules, or assemble them in a form-based builder, and check them with ZeroTier's own
 rule compiler before pasting them into your network. It runs as a single Docker container.

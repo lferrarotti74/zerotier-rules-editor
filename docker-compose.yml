@@ -9,6 +9,6 @@ services:
       # Rules shown when the editor loads and after "Reset Session"
       # - DEFAULT_POLICY=accept;
       # Version shown in the footer (default: the one built into the image)
-      # - APP_VERSION=2.0.1
+      # - APP_VERSION=2.0.2
       - NODE_ENV=production
     restart: unless-stopped

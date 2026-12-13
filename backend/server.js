@@ -1,5 +1,4 @@
 const express = require('express');
-const cors = require('cors');
 const bodyParser = require('body-parser');
 const path = require('path');
 const compiler = require('./rule-compiler');
@@ -7,7 +6,9 @@ const compiler = require('./rule-compiler');
 const app = express();
 const PORT = process.env.PORT || 5000;
 
-app.use(cors());
+// Do not advertise the framework in responses
+app.disable('x-powered-by');
+
 app.use(bodyParser.json());
 app.use(bodyParser.text({ type: 'text/*' }));
 

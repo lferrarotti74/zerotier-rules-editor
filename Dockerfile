@@ -1,5 +1,5 @@
 # Stage 1: build the frontend
-FROM node:24-alpine3.24 AS frontend-builder
+FROM node:24-alpine3.25 AS frontend-builder
 ARG CACHEBUST=1
 WORKDIR /app/frontend
 # Pick up Alpine and npm security fixes
@@ -10,7 +10,7 @@ COPY frontend/ ./
 RUN npm run build
 
 # Stage 2: runtime
-FROM node:24-alpine3.24
+FROM node:24-alpine3.25
 ARG CACHEBUST=1
 WORKDIR /app
 RUN apk upgrade --no-cache && npm install -g npm@latest
